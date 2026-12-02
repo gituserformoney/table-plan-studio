@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table Plan Studio · Wedding Seating Chart Planner</title>
+<meta name="description" content="Plan your wedding seating chart in minutes. Drag guests to tables, catch seating conflicts, and print escort cards. Free for up to 60 guests.">
+<style>
+:root{--ivory:#FBF8F3;--paper:#fff;--ink:#2E2A27;--muted:#7A716A;--sage:#6E8B74;--sage-d:#4F6B56;--sage-l:#E7EEE8;--rose:#C98B7C;--line:#E6DFD5;--warn:#B5483A;--gold:#B8924A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ivory);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:normal;margin:0}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:7px 12px}
+button.primary{background:var(--sage);border-color:var(--sage);color:#fff}
+button.primary:hover{background:var(--sage-d)}
+button.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink);width:100%}
+header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--paper);flex-wrap:wrap}
+header h1{font-size:22px}
+header h1 span{color:var(--sage)}
+.spacer{flex:1}
+.badge{font-size:12px;padding:3px 9px;border-radius:20px;background:var(--sage-l);color:var(--sage-d)}
+.badge.pro{background:#F4E9D4;color:#7A5A1E}
+main{display:grid;grid-template-columns:330px 1fr;min-height:calc(100vh - 64px)}
+aside{border-right:1px solid var(--line);background:var(--paper);padding:16px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 64px);overflow:auto}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--ivory);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.stat b{display:block;font-size:20px;font-family:Georgia,serif}
+.stat small{color:var(--muted)}
+.row{display:flex;gap:8px}
+.guests{display:flex;flex-direction:column;gap:4px}
+.guest{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:grab;user-select:none}
+.guest.sel{outline:2px solid var(--sage);background:var(--sage-l)}
+.guest .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.guest .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.guest small{color:var(--muted)}
+.guest .x{border:0;background:none;color:var(--muted);padding:0 4px}
+.section-t{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.section-t h3{font-size:16px}
+#floor{position:relative;overflow:auto;padding:18px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+#tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.table{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;min-height:170px;transition:box-shadow .15s}
+.table.over{box-shadow:0 0 0 2px var(--sage)}
+.table.full{border-color:var(--gold)}
+.table.bad{border-color:var(--warn)}
+.tbl-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.tbl-h input{border:0;padding:2px 0;font-family:Georgia,serif;font-size:17px;background:transparent}
+.ring{width:54px;height:54px;border-radius:50%;border:2px solid var(--sage);display:grid;place-items:center;flex:none;font-size:12px;color:var(--sage-d);font-weight:600}
+.table.full .ring{border-color:var(--gold);color:#7A5A1E}
+.table.bad .ring{border-color:var(--warn);color:var(--warn)}
+.seated{display:flex;flex-wrap:wrap;gap:4px;min-height:30px}
+.chip{font-size:12.5px;background:var(--sage-l);border-radius:14px;padding:3px 8px;display:flex;align-items:center;gap:4px;cursor:grab}
+.chip .x{border:0;background:none;padding:0;color:var(--muted);font-size:13px}
+.warn{color:var(--warn);font-size:12px;margin-top:6px}
+.hint{color:var(--muted);font-size:12.5px}
+.empty{color:var(--muted);text-align:center;padding:40px 10px;border:1px dashed var(--line);border-radius:14px}
+dialog{border:0;border-radius:16px;padding:22px;max-width:520px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(0,0,0,.2)}
+dialog::backdrop{background:rgba(46,42,39,.35)}
+dialog h2{font-size:22px;margin-bottom:8px}
+.price{font-family:Georgia,serif;font-size:34px;color:var(--sage-d)}
+.feat{margin:10px 0 16px;padding:0;list-style:none}
+.feat li{padding:4px 0 4px 22px;position:relative}
+.feat li:before{content:"✓";position:absolute;left:0;color:var(--sage)}
+.lock{font-size:11px;color:#7A5A1E;background:#F4E9D4;border-radius:10px;padding:1px 6px;margin-left:4px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+#print{display:none}
+@media (max-width:820px){main{grid-template-columns:1fr}aside{max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+@media print{
+  header,main,dialog,.toast{display:none!important}
+  #print{display:block;font-family:Georgia,serif;color:#000}
+  #print h2{font-size:22px;margin:0 0 12px}
+  .ptables{columns:2;column-gap:28px}
+  .ptable{break-inside:avoid;margin-bottom:16px}
+  .ptable b{font-size:15px}
+  .ptable div{font-size:12.5px}
+  .escort{columns:3;font-size:12px}
+  .pagebreak{break-before:page}
+  .wm{font-size:10px;color:#888;margin-top:20px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Table Plan <span>Studio</span></h1>
+  <span id="planBadge" class="badge">Free plan</span>
+  <div class="spacer"></div>
+  <button id="btnPrint">Print chart</button>
+  <button id="btnMore">Backup / import</button>
+  <button id="btnPro" class="primary">Unlock Pro</button>
+</header>
+
+<main>
+<aside>
+  <div class="stats">
+    <div class="stat"><b id="sGuests">0</b><small>guests</small></div>
+    <div class="stat"><b id="sSeated">0</b><small>seated</small></div>
+    <div class="stat"><b id="sTables">0</b><small>tables</small></div>
+  </div>
+
+  <div class="section-t"><h3>Add guests</h3></div>
+  <div class="row">
+    <input id="gName" placeholder="Guest name" autocomplete="off">
+    <input id="gGroup" placeholder="Group (e.g. Bride's family)" list="groupList" autocomplete="off">
+  </div>
+  <datalist id="groupList"></datalist>
+  <div class="row">
+    <select id="gMeal"><option value="">Meal: not set</option><option>Beef</option><option>Chicken</option><option>Fish</option><option>Vegetarian</option><option>Vegan</option><option>Kids</option></select>
+    <button id="btnAdd" class="primary">Add</button>
+  </div>
+  <details>
+    <summary class="hint">Paste a whole list at once</summary>
+    <textarea id="bulk" rows="5" placeholder="One guest per line. Optional: Name, Group&#10;Emma Clarke, Bride's family&#10;Liam Ortiz, College friends"></textarea>
+    <button id="btnBulk" style="margin-top:6px">Add all</button>
+  </details>
+
+  <div class="section-t"><h3>Unseated</h3><input id="search" placeholder="Search" style="width:120px;padding:4px 8px"></div>
+  <p class="hint" style="margin:0">Drag a guest onto a table, or tap a guest and then tap a table.</p>
+  <div id="unseated" class="guests"></div>
+</aside>
+
+<section id="floor">
+  <div class="toolbar">
+    <button id="btnTable" class="primary">+ Add table</button>
+    <label class="hint">Seats per table <input id="seatsDefault" type="number" min="2" max="24" value="8" style="width:64px;padding:4px 6px"></label>
+    <div class="spacer"></div>
+    <button id="btnAuto">Auto-seat by group <span class="lock">PRO</span></button>
+    <button id="btnRules">Keep-apart rules <span class="lock">PRO</span></button>
+    <button id="btnCsv">Export CSV <span class="lock">PRO</span></button>
+    <button id="btnClear" class="ghost">Unseat everyone</button>
+  </div>
+  <div id="tables"></div>
+</section>
+</main>
+
+<div id="print"></div>
+
+<dialog id="dlgPro">
+  <h2>Table Plan Studio Pro</h2>
+  <div class="price">$14.99 <small style="font-size:14px;color:var(--muted)">one time, yours for good</small></div>
+  <ul class="feat">
+    <li>Unlimited guests and tables (free plan: 60 guests, 8 tables)</li>
+    <li>Auto-seat by group: fills tables in one click, keeping families together</li>
+    <li>Keep-apart rules: flags exes and feuding uncles if they end up at the same table</li>
+    <li>Export to CSV for your planner, venue or caterer, with meal counts per table</li>
+    <li>Alphabetical escort card list, and no watermark when you print</li>
+  </ul>
+  <div class="row">
+    <button id="btnBuy" class="primary" style="flex:1">Buy Pro</button>
+    <button id="btnCloseP" class="ghost">Not now</button>
+  </div>
+  <p class="hint" style="margin-top:14px">Already bought it? Enter your unlock code:</p>
+  <div class="row"><input id="code" placeholder="Unlock code"><button id="btnCode">Unlock</button></div>
+</dialog>
+
+<dialog id="dlgRules">
+  <h2>Keep apart</h2>
+  <p class="hint">Pick two guests who shouldn't share a table. Their tables are flagged if it happens.</p>
+  <div class="row"><select id="ruleA"></select><select id="ruleB"></select><button id="btnRuleAdd" class="primary">Add</button></div>
+  <div id="ruleList" style="margin:12px 0"></div>
+  <button id="btnCloseR">Done</button>
+</dialog>
+
+<dialog id="dlgMore">
+  <h2>Backup &amp; import</h2>
+  <p class="hint">Your plan is saved automatically in this browser. Make a backup file to move it to another device.</p>
+  <div class="row" style="margin:10px 0">
+    <button id="btnBackup">Download backup</button>
+    <label class="hint" style="display:flex;align-items:center;gap:6px">Restore <input id="restore" type="file" accept=".json" style="width:auto;border:0;padding:0"></label>
+  </div>
+  <button id="btnReset" class="ghost" style="color:var(--warn)">Start over (delete this plan)</button>
+  <div id="resetConfirm" hidden style="margin-top:8px"><span class="hint">This deletes every guest and table.</span> <button id="btnResetYes" style="color:var(--warn)">Yes, delete</button></div>
+  <div style="margin-top:14px"><button id="btnCloseM">Close</button></div>
+</dialog>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ---------- config: set these before launch ---------- */
+const CONFIG = {
+  STRIPE_PAYMENT_LINK: "",              // e.g. https://buy.stripe.com/xxxx  (success URL: <site>/?pro=<UNLOCK_CODE>)
+  UNLOCK_HASH: "2944329f1d65a73c",      // SHA-256 of the unlock code (first 16 hex chars); see LAUNCH.md
+  FREE_GUESTS: 60, FREE_TABLES: 8
+};
+/* ----------------------------------------------------- */
+const KEY = "tps-plan-v1", PROKEY = "tps-pro";
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const PALETTE = ["#6E8B74","#C98B7C","#B8924A","#7C8FB0","#9C7CA8","#5E9AA0","#C4A35A","#A0736A","#6F7F5A","#B07C96"];
+let S, sel = null, isPro = false;
+
+function load(){
+  try { S = JSON.parse(localStorage.getItem(KEY)) } catch(e) { S = null }
+  if(!S || !Array.isArray(S.guests)) S = {guests:[], tables:[], rules:[]};
+  S.rules = S.rules || [];
+  try { isPro = localStorage.getItem(PROKEY) === "1" } catch(e) {}
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)) } catch(e) {} }
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("on"),2200) }
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) }
+function groups(){ return [...new Set(S.guests.map(g=>g.group).filter(Boolean))] }
+function color(group){ const gs=groups(); const i=gs.indexOf(group); return i<0? "#BBB" : PALETTE[i % PALETTE.length] }
+function needPro(what){ if(isPro) return false; openPro(); toast(what+" is a Pro feature"); return true }
+
+/* ---------- guests ---------- */
+function addGuest(name, group, meal){
+  name = name.trim(); if(!name) return false;
+  if(!isPro && S.guests.length >= CONFIG.FREE_GUESTS){ openPro(); toast(`Free plan holds ${CONFIG.FREE_GUESTS} guests`); return false }
+  S.guests.push({id:uid(), name, group:(group||"").trim(), meal:meal||"", table:null});
+  return true;
+}
+$("#btnAdd").onclick = () => {
+  if(addGuest($("#gName").value, $("#gGroup").value, $("#gMeal").value)){ $("#gName").value=""; $("#gName").focus(); save(); render() }
+};
+$("#gName").addEventListener("keydown", e => { if(e.key==="Enter") $("#btnAdd").click() });
+$("#btnBulk").onclick = () => {
+  let n=0; for(const line of $("#bulk").value.split(/\r?\n/)){ const [nm,gr]=line.split(","); if(nm && nm.trim()){ if(!addGuest(nm,gr,"")) break; n++ } }
+  $("#bulk").value=""; save(); render(); toast(`Added ${n} guest${n===1?"":"s"}`);
+};
+function removeGuest(id){ S.guests=S.guests.filter(g=>g.id!==id); S.rules=S.rules.filter(r=>r[0]!==id&&r[1]!==id); if(sel===id) sel=null; save(); render() }
+
+/* ---------- tables ---------- */
+$("#btnTable").onclick = () => {
+  if(!isPro && S.tables.length >= CONFIG.FREE_TABLES){ openPro(); toast(`Free plan holds ${CONFIG.FREE_TABLES} tables`); return }
+  const seats = Math.max(2, Math.min(24, parseInt($("#seatsDefault").value)||8));
+  S.tables.push({id:uid(), name:"Table "+(S.tables.length+1), seats}); save(); render();
+};
+function seatGuest(gid, tid){
+  const g=S.guests.find(x=>x.id===gid); if(!g) return;
+  if(tid){ const t=S.tables.find(x=>x.id===tid); const n=S.guests.filter(x=>x.table===tid && x.id!==gid).length;
+    if(n >= t.seats){ toast(`${t.name} is full`); return } }
+  g.table=tid; sel=null; save(); render();
+}
+function conflicts(tid){
+  const ids=new Set(S.guests.filter(g=>g.table===tid).map(g=>g.id));
+  return S.rules.filter(r=>ids.has(r[0]) && ids.has(r[1]));
+}
+
+/* ---------- render ---------- */
+function render(){
+  const q=$("#search").value.trim().toLowerCase();
+  $("#sGuests").textContent=S.guests.length;
+  $("#sSeated").textContent=S.guests.filter(g=>g.table).length;
+  $("#sTables").textContent=S.tables.length;
+  $("#planBadge").textContent = isPro ? "Pro" : "Free plan";
+  $("#planBadge").className = "badge"+(isPro?" pro":"");
+  $("#btnPro").hidden = isPro;
+  document.querySelectorAll(".lock").forEach(l=>l.hidden=isPro);
+  $("#groupList").innerHTML = groups().map(g=>`<option value="${esc(g)}">`).join("");
+
+  const un=S.guests.filter(g=>!g.table && (!q || g.name.toLowerCase().includes(q) || g.group.toLowerCase().includes(q)))
+    .sort((a,b)=>(a.group||"~").localeCompare(b.group||"~")||a.name.localeCompare(b.name));
+  $("#unseated").innerHTML = un.length ? un.map(g=>`
+    <div class="guest${sel===g.id?" sel":""}" draggable="true" data-g="${g.id}">
+      <span class="dot" style="background:${color(g.group)}"></span>
+      <span class="nm">${esc(g.name)} ${g.group?`<small>· ${esc(g.group)}</small>`:""}${g.meal?` <small>· ${esc(g.meal)}</small>`:""}</span>
+      <button class="x" data-del="${g.id}" title="Remove guest">×</button>
+    </div>`).join("") : `<p class="hint">${S.guests.length? "Everyone has a seat 🎉" : "No guests yet. Add a few above."}</p>`;
+
+  $("#tables").innerHTML = S.tables.length ? S.tables.map(t=>{
+    const gs=S.guests.filter(g=>g.table===t.id), bad=conflicts(t.id), full=gs.length>=t.seats;
+    const names=id=>S.guests.find(g=>g.id===id)?.name||"";
+    return `<div class="table${full?" full":""}${bad.length?" bad":""}" data-t="${t.id}">
+      <div class="tbl-h"><div class="ring">${gs.length}/${t.seats}</div>
+        <div style="flex:1"><input value="${esc(t.name)}" data-rename="${t.id}" aria-label="Table name">
+        <div class="hint">Seats <input type="number" min="2" max="24" value="${t.seats}" data-seats="${t.id}" style="width:56px;padding:2px 4px;display:inline-block">
+        <button class="ghost" data-deltable="${t.id}" style="padding:2px 6px">Remove</button></div></div></div>
+      <div class="seated">${gs.map(g=>`<span class="chip" draggable="true" data-g="${g.id}" style="border-left:3px solid ${color(g.group)}">${esc(g.name)}<button class="x" data-unseat="${g.id}" title="Unseat">×</button></span>`).join("") || `<span class="hint">Drop guests here</span>`}</div>
+      ${bad.map(r=>`<div class="warn">⚠ ${esc(names(r[0]))} and ${esc(names(r[1]))} should sit apart</div>`).join("")}
+    </div>`}).join("") : `<div class="empty">Add your first table to start seating guests.</div>`;
+}
+
+/* ---------- interactions (delegated) ---------- */
+document.addEventListener("click", e=>{
+  const d=e.target.closest("[data-del]"); if(d){ removeGuest(d.dataset.del); return }
+  const u=e.target.closest("[data-unseat]"); if(u){ seatGuest(u.dataset.unseat,null); return }
+  const dt=e.target.closest("[data-deltable]"); if(dt){ const id=dt.dataset.deltable; S.guests.forEach(g=>{if(g.table===id) g.table=null}); S.tables=S.tables.filter(t=>t.id!==id); save(); render(); return }
+  const g=e.target.closest("#unseated .guest"); if(g){ sel = sel===g.dataset.g ? null : g.dataset.g; render(); return }
+  const t=e.target.closest(".table"); if(t && sel && !e.target.closest("input,button")){ seatGuest(sel,t.dataset.t) }
+});
+document.addEventListener("change", e=>{
+  const r=e.target.dataset.rename; if(r){ S.tables.find(t=>t.id===r).name=e.target.value||"Table"; save(); render() }
+  const s=e.target.dataset.seats; if(s){ const t=S.tables.find(x=>x.id===s); const n=S.guests.filter(g=>g.table===s).length;
+    t.seats=Math.max(n,2,Math.min(24,parseInt(e.target.value)||t.seats)); save(); render() }
+});
+document.addEventListener("dragstart", e=>{ const g=e.target.closest("[data-g]"); if(g) e.dataTransfer.setData("text/plain", g.dataset.g) });
+document.addEventListener("dragover", e=>{ const t=e.target.closest(".table,#unseated"); if(t){ e.preventDefault(); t.classList.add("over") } });
+document.addEventListener("dragleave", e=>{ const t=e.target.closest(".table,#unseated"); if(t) t.classList.remove("over") });
+document.addEventListener("drop", e=>{ const t=e.target.closest(".table,#unseated"); if(!t) return; e.preventDefault(); t.classList.remove("over");
+  seatGuest(e.dataTransfer.getData("text/plain"), t.id==="unseated"?null:t.dataset.t) });
+$("#search").oninput = render;
+$("#btnClear").onclick = () => { S.guests.forEach(g=>g.table=null); save(); render(); toast("Everyone is unseated") };
+
+/* ---------- Pro features ---------- */
+$("#btnAuto").onclick = () => {
+  if(needPro("Auto-seat")) return;
+  const un=S.guests.filter(g=>!g.table); const byGroup={};
+  un.forEach(g=>(byGroup[g.group||"~"]=byGroup[g.group||"~"]||[]).push(g));
+  const order=Object.values(byGroup).sort((a,b)=>b.length-a.length);
+  const free=t=>t.seats-S.guests.filter(g=>g.table===t.id).length;
+  let placed=0;
+  for(const grp of order){
+    let rest=[...grp];
+    while(rest.length){
+      // prefer a table that fits the whole remaining group, else the emptiest table
+      let t=S.tables.filter(t=>free(t)>=rest.length).sort((a,b)=>free(a)-free(b))[0] || S.tables.filter(t=>free(t)>0).sort((a,b)=>free(b)-free(a))[0];
+      if(!t) break;
+      const n=Math.min(free(t),rest.length);
+      rest.splice(0,n).forEach(g=>{g.table=t.id; placed++});
+    }
+  }
+  save(); render();
+  const left=S.guests.filter(g=>!g.table).length;
+  toast(left? `Seated ${placed}. ${left} still need a seat: add a table` : `Seated ${placed} guests`);
+};
+function fillRuleSelects(){
+  const opts=S.guests.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join("");
+  $("#ruleA").innerHTML=opts; $("#ruleB").innerHTML=opts;
+  const nm=id=>esc(S.guests.find(g=>g.id===id)?.name||"?");
+  $("#ruleList").innerHTML=S.rules.map((r,i)=>`<div class="row" style="align-items:center">${nm(r[0])} ↔ ${nm(r[1])} <button class="ghost" data-rule="${i}">remove</button></div>`).join("")||`<p class="hint">No rules yet.</p>`;
+}
+$("#btnRules").onclick = () => { if(needPro("Keep-apart rules")) return; fillRuleSelects(); $("#dlgRules").showModal() };
+$("#btnRuleAdd").onclick = () => { const a=$("#ruleA").value,b=$("#ruleB").value; if(a&&b&&a!==b){ S.rules.push([a,b]); save(); fillRuleSelects(); render() } };
+$("#ruleList").onclick = e => { const r=e.target.dataset.rule; if(r!==undefined){ S.rules.splice(+r,1); save(); fillRuleSelects(); render() } };
+$("#btnCloseR").onclick = () => $("#dlgRules").close();
+
+function download(name, text, type){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+}
+$("#btnCsv").onclick = () => {
+  if(needPro("CSV export")) return;
+  const q=v=>`"${String(v||"").replace(/"/g,'""')}"`;
+  const rows=[["Table","Guest","Group","Meal"]];
+  S.tables.forEach(t=>S.guests.filter(g=>g.table===t.id).forEach(g=>rows.push([t.name,g.name,g.group,g.meal])));
+  S.guests.filter(g=>!g.table).forEach(g=>rows.push(["(unseated)",g.name,g.group,g.meal]));
+  rows.push([]); rows.push(["Meal counts per table"]);
+  const meals=[...new Set(S.guests.map(g=>g.meal||"Not set"))];
+  rows.push(["Table",...meals]);
+  S.tables.forEach(t=>rows.push([t.name,...meals.map(m=>S.guests.filter(g=>g.table===t.id&&(g.meal||"Not set")===m).length)]));
+  download("seating-chart.csv", rows.map(r=>r.map(q).join(",")).join("\n"), "text/csv");
+};
+
+/* ---------- print ---------- */
+$("#btnPrint").onclick = () => {
+  const tbl=S.tables.map(t=>`<div class="ptable"><b>${esc(t.name)}</b>${S.guests.filter(g=>g.table===t.id).map(g=>`<div>${esc(g.name)}${g.meal?` · ${esc(g.meal)}`:""}</div>`).join("")}</div>`).join("");
+  let html=`<h2>Seating Chart</h2><div class="ptables">${tbl}</div>`;
+  if(isPro){
+    const tn=id=>S.tables.find(t=>t.id===id)?.name||"";
+    html+=`<div class="pagebreak"></div><h2>Escort Card List (A–Z)</h2><div class="escort">${S.guests.filter(g=>g.table).sort((a,b)=>a.name.split(" ").slice(-1)[0].localeCompare(b.name.split(" ").slice(-1)[0])).map(g=>`<div>${esc(g.name)} …… ${esc(tn(g.table))}</div>`).join("")}</div>`;
+  } else html+=`<div class="wm">Made with Table Plan Studio (free plan)</div>`;
+  $("#print").innerHTML=html; window.print();
+};
+
+/* ---------- backup ---------- */
+$("#btnMore").onclick = () => { $("#resetConfirm").hidden=true; $("#dlgMore").showModal() };
+$("#btnCloseM").onclick = () => $("#dlgMore").close();
+$("#btnBackup").onclick = () => download("table-plan-backup.json", JSON.stringify(S), "application/json");
+$("#restore").onchange = async e => {
+  try{ const d=JSON.parse(await e.target.files[0].text()); if(!Array.isArray(d.guests)) throw 0; S=d; S.rules=S.rules||[]; save(); render(); toast("Plan restored"); $("#dlgMore").close() }
+  catch(err){ toast("That file isn't a Table Plan backup") }
+};
+$("#btnReset").onclick = () => $("#resetConfirm").hidden=false;
+$("#btnResetYes").onclick = () => { S={guests:[],tables:[],rules:[]}; save(); render(); $("#dlgMore").close(); toast("Started a fresh plan") };
+
+/* ---------- Pro unlock ---------- */
+function openPro(){ $("#dlgPro").showModal() }
+$("#btnPro").onclick = openPro;
+$("#btnCloseP").onclick = () => $("#dlgPro").close();
+$("#btnBuy").onclick = () => { if(CONFIG.STRIPE_PAYMENT_LINK) location.href=CONFIG.STRIPE_PAYMENT_LINK; else toast("Checkout isn't set up yet") };
+async function hash(s){ const b=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s.trim().toUpperCase())); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,16) }
+async function tryUnlock(code){
+  if(code && await hash(code)===CONFIG.UNLOCK_HASH){ isPro=true; try{localStorage.setItem(PROKEY,"1")}catch(e){} render(); $("#dlgPro").open&&$("#dlgPro").close(); toast("Pro unlocked. Thank you! 💐"); return true }
+  return false;
+}
+$("#btnCode").onclick = async () => { if(!await tryUnlock($("#code").value)) toast("That code didn't work") };
+
+load(); render();
+const p=new URLSearchParams(location.search).get("pro");
+if(p){ tryUnlock(p).then(ok=>{ history.replaceState(null,"",location.pathname) }) }
+</script>
+</body>
+</html>
